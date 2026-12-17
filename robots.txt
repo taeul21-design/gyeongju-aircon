@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://elegant-dragon-d05d7f.netlify.app/sitemap.xml
+Sitemap: https://taeul21-design.github.io/gyeongju-aircon/sitemap.xml
