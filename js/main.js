@@ -281,6 +281,43 @@
     });
   }
 
+  /* -------------------------------------------- 홈 화면에 추가 (PWA) */
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPrompt = e;
+  });
+
+  function wireInstall() {
+    const btn = $("#btnInstall");
+    const dlg = $("#installDialog");
+    const closeBtn = $("#btnInstallClose");
+    if (closeBtn && dlg) closeBtn.addEventListener("click", () => dlg.close());
+    if (dlg) dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        try { await installPrompt.userChoice; } catch (e) { /* 무시 */ }
+        installPrompt = null;
+        return;
+      }
+      if (dlg && typeof dlg.showModal === "function") {
+        if (!dlg.open) dlg.showModal();
+        return;
+      }
+      toast("아이폰은 공유 → 홈 화면에 추가, 안드로이드는 ⋮ → 홈 화면에 추가를 눌러 주세요.", 5200);
+    });
+  }
+
+  function registerSW() {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+
   /* -------------------------------------------------- 카톡으로 보내기 */
   function wireShare() {
     const btn = $("#btnShare");
@@ -572,6 +609,8 @@
     wireMenu();
     wireForm();
     wireShare();
+    wireInstall();
     wireReviewForm();
+    registerSW();
   });
 })();

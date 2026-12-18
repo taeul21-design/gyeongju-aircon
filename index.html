@@ -23,7 +23,12 @@
 <meta name="twitter:description" content="경주 시스템에어컨 설치·수리·AS 전문. 방문 견적 무료. ☎ 010-9374-8999">
 <meta name="twitter:image" content="https://gyeongju-aircon.co.kr/assets/img/og.jpg">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/img/hero.jpg">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="경주 에어컨">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" as="image" href="assets/img/hero.jpg">
 <link rel="stylesheet" href="css/style.css">
 <script type="application/ld+json">
@@ -493,7 +498,23 @@
           <summary>견적은 무료인가요?</summary>
           <p>방문 견적은 무료입니다. 사진 몇 장만 보내주셔도 대략적인 금액을 안내해 드리고, 현장을 보고 정확한 견적을 드립니다.</p>
         </details>
+        <details class="faq-item">
+          <summary>홈페이지를 휴대폰 홈 화면에 추가하려면?</summary>
+          <p>아이폰은 사파리 공유 버튼(□↑) → 홈 화면에 추가, 안드로이드는 크롬 오른쪽 위 ⋮ → 홈 화면에 추가를 누르면 됩니다. 앱처럼 아이콘만 눌러 바로 열려요.</p>
+        </details>
       </div>
+    </div>
+  </section>
+
+  <!-- 홈 화면에 추가 -->
+  <section class="section install-section" id="install">
+    <div class="wrap install-card">
+      <div class="install-text">
+        <p class="kicker">HOME SCREEN</p>
+        <h2>휴대폰 홈 화면에 추가해 앱처럼 쓰세요</h2>
+        <p class="section-desc">한 번 추가하면 아이콘만 눌러 바로 열립니다. AS 신청과 견적도 두 번이면 끝나요.</p>
+      </div>
+      <button type="button" class="btn btn-primary lg" id="btnInstall">홈 화면에 추가</button>
     </div>
   </section>
 
@@ -563,6 +584,17 @@
   </figure>
   <button class="lb-next" type="button" aria-label="다음 사진">›</button>
 </div>
+
+<!-- 홈 화면 추가 안내 -->
+<dialog class="install-dialog" id="installDialog" aria-labelledby="installDialogTitle">
+  <h3 id="installDialogTitle">홈 화면에 추가하는 방법</h3>
+  <ul class="install-steps">
+    <li><b>아이폰(사파리)</b> — 아래 가운데 공유 버튼(□↑) → <b>홈 화면에 추가</b> → 추가</li>
+    <li><b>안드로이드(크롬)</b> — 오른쪽 위 ⋮ → <b>홈 화면에 추가</b> (또는 앱 설치)</li>
+    <li><b>카카오톡 안에서 열었다면</b> — 오른쪽 위 … → 다른 브라우저로 열기(사파리·크롬) 후 위 방법대로</li>
+  </ul>
+  <button type="button" class="btn btn-primary full" id="btnInstallClose">확인</button>
+</dialog>
 
 <!-- 안내 토스트 -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
