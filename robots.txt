@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://taeul21-design.github.io/gyeongju-aircon/sitemap.xml
+Sitemap: https://gyeongju-aircon.co.kr/sitemap.xml
