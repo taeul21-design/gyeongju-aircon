@@ -46,6 +46,9 @@
 
   const isMobile = () => /Android|iPhone|iPad|iPod|Mobile|KAKAOTALK/i.test(navigator.userAgent);
 
+  const escHtml = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const starText = (n) => { const k = Math.max(1, Math.min(5, Number(n) || 5)); return "★★★★★".slice(0, k) + "☆☆☆☆☆".slice(0, 5 - k); };
+
   /* ------------------------------------------------- 기본 정보 바인딩 */
   function bindInfo() {
     $$("[data-bind]").forEach((el) => {
@@ -260,16 +263,69 @@
   /* ---------------------------------------------------------- 후기 */
   function renderReviews() {
     const grid = $("#reviewGrid");
+    const empty = $("#reviewEmpty");
+    const list = Array.isArray(C.reviews) ? C.reviews : [];
     if (!grid) return;
     grid.innerHTML = "";
-    (C.reviews || []).forEach((r) => {
+    grid.hidden = list.length === 0;
+    if (empty) empty.hidden = list.length > 0;
+    list.forEach((r) => {
+      const k = Math.max(1, Math.min(5, Number(r.stars) || 5));
       const li = document.createElement("li");
       li.className = "review-card";
       li.innerHTML =
-        '<div class="review-stars" aria-label="5점 만점에 5점">★★★★★</div>' +
-        "<p>" + r.text + "</p>" +
-        '<div class="review-who">' + r.name + " · " + r.area + "</div>";
+        '<div class="review-stars" aria-label="5점 만점에 ' + k + '점">' + starText(k) + "</div>" +
+        "<p>" + escHtml(r.text) + "</p>" +
+        '<div class="review-who">' + escHtml(r.name) + (r.area ? " · " + escHtml(r.area) : "") + "</div>";
       grid.appendChild(li);
+    });
+  }
+
+  /* -------------------------------------------------- 카톡으로 보내기 */
+  function wireShare() {
+    const btn = $("#btnShare");
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      const url = location.href.split("#")[0];
+      const title = C.legalName || document.title;
+      const text = (C.brand || "시스템에어컨") + " · 설치·수리·견적 안내";
+      if (navigator.share) {
+        try { await navigator.share({ title: title, text: text, url: url }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      const ok = await copyText(url);
+      toast(ok ? "주소를 복사했어요. 카카오톡에 붙여넣어 보내 주세요." : "카카오톡에 보낼 주소: " + url, 4200);
+    });
+  }
+
+  /* ------------------------------------------------------ 후기 남기기 */
+  function wireReviewForm() {
+    const rf = $("#reviewForm");
+    if (!rf) return;
+    const rName = $("#r-name"), rArea = $("#r-area"), rStars = $("#r-stars"), rText = $("#r-text"), rAgree = $("#r-agree");
+    rf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const n = (rName.value || "").trim();
+      const t = (rText.value || "").trim();
+      if (n.length < 1) { toast("이름(닉네임)을 적어 주세요."); rName.focus(); return; }
+      if (t.length < 5) { toast("후기 내용을 조금 더 적어 주세요."); rText.focus(); return; }
+      if (!rAgree.checked) { toast("후기 게시 동의에 체크해 주세요."); rAgree.focus(); return; }
+      const k = Number(rStars.value) || 5;
+      let body = "[시공 후기]\n이름: " + n + "\n";
+      if ((rArea.value || "").trim()) body += "지역·분야: " + rArea.value.trim() + "\n";
+      body += "별점: " + starText(k) + "\n후기: " + t + "\n\n(" + (C.brand || "홈페이지") + " 후기 접수)";
+      const digits = normalizePhone(C.phone);
+      if (!digits || isPlaceholderPhone()) {
+        toast("대표 전화번호가 아직 등록되지 않았습니다. 전화 상담을 이용해 주세요.", 4200);
+        return;
+      }
+      window.location.href = "sms:" + digits + "?&body=" + encodeURIComponent(body);
+      if (!isMobile()) {
+        const ok = await copyText(body);
+        toast(ok ? "후기 내용을 복사했습니다. 휴대폰에서 문자로 보내 주세요." : "휴대폰에서 열면 문자 앱으로 연결됩니다.", 4200);
+      } else {
+        toast("문자 앱이 열립니다. 내용을 확인하고 '보내기'만 눌러 주세요.", 4200);
+      }
     });
   }
 
@@ -515,5 +571,7 @@
     renderReviews();
     wireMenu();
     wireForm();
+    wireShare();
+    wireReviewForm();
   });
 })();

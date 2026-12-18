@@ -14,12 +14,12 @@ window.SITE_CONFIG = {
   ceo: "홍영도",                          // 대표자명
   phone: "010-9374-8999",                // 대표 전화번호 (표시용, 하이픈 포함)
   phoneAlt: "",                          // 보조 번호(없으면 빈칸)
-  address: "경주시 OO로 00, 0층",          // 사무실 주소
-  addressDetail: "",                     // 상세 주소(없으면 빈칸)
+  address: "경북 경주시 강변로 156",        // 사업장 주소
+  addressDetail: "(사정동)",              // 상세 주소(없으면 빈칸)
   serviceArea: "경주시 전역 · 경주 인근(포항·영천·경산 일부)",
   hours: "평일 08:00 – 19:00 · 토요일 09:00 – 17:00",
   hoursNote: "긴급 누수·고장 출동은 24시간 상담 가능",
-  bizNo: "000-00-00000",                 // 사업자등록번호
+  bizNo: "757-01-03793",                // 사업자등록번호
   since: "2012",                         // 창업 연도 (없으면 빈칸)
 
   /* ---------- 2. SNS 계정 주소 ----------
@@ -30,7 +30,7 @@ window.SITE_CONFIG = {
      비워 두면 버튼은 "준비 중" 안내만 표시합니다. */
   sns: {
     youtube: "",
-    blog: "",
+    blog: "https://blog.naver.com/hyd0506",
     instagram: ""
   },
 
@@ -55,18 +55,17 @@ window.SITE_CONFIG = {
 
   /* ---------- 6. 시공 사례 (사진은 assets/img 안의 파일명) ---------- */
   works: [
-    { cat: "home",     catName: "아파트·주택", img: "assets/img/case-home.jpg",    title: "아파트 거실 천장형 시스템에어컨 설치", spec: "24평 · 1WAY 2대", place: "경주 황성동" },
-    { cat: "office",   catName: "사무실",     img: "assets/img/case-office.jpg",  title: "사무실 4WAY 천장형 4대 시공",        spec: "60평 · 4WAY 4대", place: "경주 용강동" },
-    { cat: "store",    catName: "상가·매장",   img: "assets/img/case-store.jpg",   title: "상가 노출천장 덕트·원형디퓨저 시공",  spec: "30평 · 덕트 12m", place: "경주 보문동" },
-    { cat: "cafe",     catName: "음식점·카페",  img: "assets/img/case-cafe.jpg",    title: "카페 원형덕트 매립 배관 시공",        spec: "28평 · 3대", place: "경주 시내" },
-    { cat: "edu",      catName: "학원·병원",   img: "assets/img/case-edu.jpg",     title: "학원 교실 냉난방 시스템 설치",        spec: "45평 · 4대", place: "경주 외동" },
-    { cat: "factory",  catName: "공장·창고",   img: "assets/img/case-factory.jpg", title: "창고 공조기·덕트 배관 시공",         spec: "120평 · 공조기 1대", place: "경주 안강" }
+    { cat: "home",     catName: "아파트·주택", img: "assets/img/case-home.jpg",    title: "아파트 거실 천장형 시스템에어컨 설치", spec: "24평 · 1WAY 2대", place: "예시 이미지" },
+    { cat: "office",   catName: "사무실",     img: "assets/img/case-office.jpg",  title: "사무실 4WAY 천장형 4대 시공",        spec: "60평 · 4WAY 4대", place: "예시 이미지" },
+    { cat: "store",    catName: "상가·매장",   img: "assets/img/case-store.jpg",   title: "상가 노출천장 덕트·원형디퓨저 시공",  spec: "30평 · 덕트 12m", place: "예시 이미지" },
+    { cat: "cafe",     catName: "음식점·카페",  img: "assets/img/case-cafe.jpg",    title: "카페 원형덕트 매립 배관 시공",        spec: "28평 · 3대", place: "예시 이미지" },
+    { cat: "edu",      catName: "학원·병원",   img: "assets/img/case-edu.jpg",     title: "학원 교실 냉난방 시스템 설치",        spec: "45평 · 4대", place: "예시 이미지" },
+    { cat: "factory",  catName: "공장·창고",   img: "assets/img/case-factory.jpg", title: "창고 공조기·덕트 배관 시공",         spec: "120평 · 공조기 1대", place: "예시 이미지" }
   ],
 
-  /* ---------- 7. 고객 후기 (실제 후기로 교체) ---------- */
-  reviews: [
-    { name: "김OO", area: "경주 황성동 · 아파트", text: "다른 곳보다 견적이 자세했고, 천장 배관을 어떻게 빼는지 사진으로 다 보여주셔서 믿음이 갔습니다. 시공 후 마감도 깔끔해요." },
-    { name: "박OO", area: "경주 시내 · 카페",     text: "영업 안 하는 시간에 맞춰 공사해 주셔서 하루도 안 쉬었습니다. 소음이 확실히 줄었어요." },
-    { name: "이OO", area: "경주 외동 · 학원",     text: "여름 방학 전에 급하게 알아봤는데 방문 견적부터 시공까지 일주일 만에 끝났습니다. 사후 연락도 잘 되고요." }
-  ]
+  /* ---------- 7. 고객 후기 ----------
+     실제로 받은 후기를 여기에 추가하면 후기 섹션에 표시됩니다.
+     예) { name: "김OO", area: "경주 황성동 · 아파트", stars: 5, text: "..." }
+     후기 남기기 버튼으로 접수된 내용을 확인한 뒤 올려 주세요. */
+  reviews: []
 };
