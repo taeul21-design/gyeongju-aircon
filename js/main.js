@@ -261,24 +261,88 @@
   }
 
   /* ---------------------------------------------------------- 후기 */
-  function renderReviews() {
+  let cloudReviews = null;   // 저장소(구글 시트)에서 불러온 후기. 실패하면 null
+  const hasCloudReviews = () => !!(C.reviewApiUrl && /^https?:\/\//.test(String(C.reviewApiUrl)));
+
+  function currentReviews() {
+    if (Array.isArray(cloudReviews)) return cloudReviews;
+    return Array.isArray(C.reviews) ? C.reviews : [];
+  }
+
+  function prettyReviewDate(v) {
+    if (!v) return "";
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
+  }
+
+  function renderReviews(list) {
     const grid = $("#reviewGrid");
     const empty = $("#reviewEmpty");
-    const list = Array.isArray(C.reviews) ? C.reviews : [];
     if (!grid) return;
+    const items = Array.isArray(list) ? list : currentReviews();
     grid.innerHTML = "";
-    grid.hidden = list.length === 0;
-    if (empty) empty.hidden = list.length > 0;
-    list.forEach((r) => {
+    grid.hidden = items.length === 0;
+    if (empty) empty.hidden = items.length > 0;
+    items.forEach((r) => {
       const k = Math.max(1, Math.min(5, Number(r.stars) || 5));
       const li = document.createElement("li");
-      li.className = "review-card";
+      li.className = "review-card" + (r.fresh ? " is-new" : "");
+      const date = prettyReviewDate(r.t);
       li.innerHTML =
         '<div class="review-stars" aria-label="5점 만점에 ' + k + '점">' + starText(k) + "</div>" +
-        "<p>" + escHtml(r.text) + "</p>" +
-        '<div class="review-who">' + escHtml(r.name) + (r.area ? " · " + escHtml(r.area) : "") + "</div>";
+        "<p>" + escHtml(String(r.text || "").slice(0, 400)) + "</p>" +
+        '<div class="review-who">' + escHtml(r.name) + (r.area ? " · " + escHtml(r.area) : "") + (date ? " · " + escHtml(date) : "") + "</div>";
       grid.appendChild(li);
     });
+  }
+
+  /* JSONP 요청 (구글 Apps Script 응답을 script 태그로 받기) */
+  function jsonpGet(url, cb, timeoutMs) {
+    const cbName = "__gj_reviews_" + Math.random().toString(36).slice(2);
+    let settled = false;
+    const s = document.createElement("script");
+    let timer = null;
+    const finish = (data) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+      cb(data);
+    };
+    timer = setTimeout(() => finish(null), timeoutMs || 7000);
+    window[cbName] = (data) => finish(data);
+    s.onerror = () => finish(null);
+    s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + cbName;
+    document.head.appendChild(s);
+  }
+
+  function loadCloudReviews(cb) {
+    if (!hasCloudReviews()) { if (cb) cb(false); return; }
+    jsonpGet(C.reviewApiUrl, (data) => {
+      if (Array.isArray(data)) {
+        cloudReviews = data.slice(0, 30);
+        renderReviews(cloudReviews);
+        if (cb) cb(true);
+      } else {
+        renderReviews();
+        if (cb) cb(false);
+      }
+    });
+  }
+
+  /* reviewApiUrl 이 있으면 안내 문구와 버튼 이름을 '바로 등록'에 맞춥니다. */
+  function applyReviewModeText() {
+    if (!hasCloudReviews()) return;
+    const desc = $("#reviews .section-desc");
+    if (desc) desc.innerHTML = "시공을 마친 고객이 남긴 이야기입니다. 후기를 남겨 주시면 바로 아래에 등록됩니다.";
+    const formDesc = $("#reviewForm .review-form-desc");
+    if (formDesc) formDesc.innerHTML = "시공을 받으신 고객님의 후기를 기다립니다. 아래 내용을 적고 <strong>후기 등록하기</strong>를 누르면 바로 등록됩니다.";
+    const btn = $("#btnReviewSms");
+    if (btn) btn.textContent = "후기 등록하기";
+    const alt = $("#btnReviewSmsAlt");
+    if (alt) alt.hidden = false;
   }
 
   /* -------------------------------------------- 홈 화면에 추가 (PWA) */
@@ -336,34 +400,130 @@
   }
 
   /* ------------------------------------------------------ 후기 남기기 */
+  function storeGet(key) {
+    try { return window.localStorage ? localStorage.getItem(key) : null; } catch (e) { return null; }
+  }
+  function storeSet(key, val) {
+    try { if (window.localStorage) localStorage.setItem(key, val); } catch (e) { /* 무시 */ }
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /* 문자로 후기 보내기 (저장소가 없거나, 문의로 접수할 때) */
+  async function sendReviewSms(n, area, k, t) {
+    let body = "[시공 후기]\n이름: " + n + "\n";
+    if (area) body += "지역·분야: " + area + "\n";
+    body += "별점: " + starText(k) + "\n후기: " + t + "\n\n(" + (C.brand || "홈페이지") + " 후기 접수)";
+    const digits = normalizePhone(C.phone);
+    if (!digits || isPlaceholderPhone()) {
+      toast("대표 전화번호가 아직 등록되지 않았습니다. 전화 상담을 이용해 주세요.", 4200);
+      return;
+    }
+    window.location.href = "sms:" + digits + "?&body=" + encodeURIComponent(body);
+    if (!isMobile()) {
+      const ok = await copyText(body);
+      toast(ok ? "후기 내용을 복사했습니다. 휴대폰에서 문자로 보내 주세요." : "휴대폰에서 열면 문자 앱으로 연결됩니다.", 4200);
+    } else {
+      toast("문자 앱이 열립니다. 내용을 확인하고 '보내기'만 눌러 주세요.", 4200);
+    }
+  }
+
+  /* 저장소(Apps Script)로 후기 보내기 — 응답을 읽지 않는 no-cors POST */
+  async function postCloudReview(rev) {
+    try {
+      await fetch(C.reviewApiUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(rev)
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* 등록 직후 목록을 다시 불러와 확인 */
+  async function waitForCloudReview(rev) {
+    for (let i = 0; i < 4; i++) {
+      await sleep(i === 0 ? 1200 : 1800);
+      const list = await new Promise((res) => jsonpGet(C.reviewApiUrl, (d) => res(Array.isArray(d) ? d : null), 6000));
+      if (list) {
+        cloudReviews = list.slice(0, 30);
+        const found = list.some((r) => String(r.text || "").trim() === rev.text && String(r.name || "").trim() === rev.name);
+        renderReviews(cloudReviews.map((r) => (String(r.text || "").trim() === rev.text && String(r.name || "").trim() === rev.name) ? Object.assign({ fresh: true }, r) : r));
+        if (found) return true;
+      }
+    }
+    return false;
+  }
+
   function wireReviewForm() {
     const rf = $("#reviewForm");
     if (!rf) return;
-    const rName = $("#r-name"), rArea = $("#r-area"), rStars = $("#r-stars"), rText = $("#r-text"), rAgree = $("#r-agree");
+    const rName = $("#r-name"), rArea = $("#r-area"), rStars = $("#r-stars"), rText = $("#r-text"), rAgree = $("#r-agree"), rHp = $("#r-hp");
+    const collect = () => {
+      const n = (rName.value || "").trim().slice(0, 20);
+      const a = (rArea.value || "").trim().slice(0, 30);
+      const t = (rText.value || "").trim();
+      const k = Number(rStars.value) || 5;
+      if (n.length < 1) { toast("이름(닉네임)을 적어 주세요."); rName.focus(); return null; }
+      if (t.length < 5) { toast("후기 내용을 조금 더 적어 주세요."); rText.focus(); return null; }
+      if (/(https?:\/\/|www\.|\.com\b|\.kr\b|\.net\b)/i.test(t)) { toast("주소가 들어간 후기는 등록할 수 없어요."); rText.focus(); return null; }
+      if (!rAgree.checked) { toast("후기 게시 동의에 체크해 주세요."); rAgree.focus(); return null; }
+      return { name: n, area: a, stars: k, text: t };
+    };
+
     rf.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const n = (rName.value || "").trim();
-      const t = (rText.value || "").trim();
-      if (n.length < 1) { toast("이름(닉네임)을 적어 주세요."); rName.focus(); return; }
-      if (t.length < 5) { toast("후기 내용을 조금 더 적어 주세요."); rText.focus(); return; }
-      if (!rAgree.checked) { toast("후기 게시 동의에 체크해 주세요."); rAgree.focus(); return; }
-      const k = Number(rStars.value) || 5;
-      let body = "[시공 후기]\n이름: " + n + "\n";
-      if ((rArea.value || "").trim()) body += "지역·분야: " + rArea.value.trim() + "\n";
-      body += "별점: " + starText(k) + "\n후기: " + t + "\n\n(" + (C.brand || "홈페이지") + " 후기 접수)";
-      const digits = normalizePhone(C.phone);
-      if (!digits || isPlaceholderPhone()) {
-        toast("대표 전화번호가 아직 등록되지 않았습니다. 전화 상담을 이용해 주세요.", 4200);
+      const data = collect();
+      if (!data) return;
+
+      // 저장소가 없으면 지금처럼 문자로 접수
+      if (!hasCloudReviews()) { sendReviewSms(data.name, data.area, data.stars, data.text); return; }
+
+      if (rHp && rHp.value) return;   // 봇 차단
+      const last = Number(storeGet("gjReviewAt") || 0);
+      if (Date.now() - last < 24 * 3600 * 1000) {
+        toast("오늘은 이미 후기를 등록하셨습니다. 감사합니다!", 4200);
         return;
       }
-      window.location.href = "sms:" + digits + "?&body=" + encodeURIComponent(body);
-      if (!isMobile()) {
-        const ok = await copyText(body);
-        toast(ok ? "후기 내용을 복사했습니다. 휴대폰에서 문자로 보내 주세요." : "휴대폰에서 열면 문자 앱으로 연결됩니다.", 4200);
-      } else {
-        toast("문자 앱이 열립니다. 내용을 확인하고 '보내기'만 눌러 주세요.", 4200);
+
+      const btn = $("#btnReviewSms");
+      const original = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "등록하는 중…";
+      try {
+        const rev = {
+          name: data.name,
+          area: data.area,
+          stars: data.stars,
+          text: data.text.slice(0, 400),
+          _hp: ""
+        };
+        const sent = await postCloudReview(rev);
+        if (!sent) { toast("등록에 실패했어요. 잠시 뒤 다시 시도해 주세요.", 4200); return; }
+        const ok = await waitForCloudReview(rev);
+        if (ok) {
+          storeSet("gjReviewAt", String(Date.now()));
+          rf.reset();
+          toast("후기가 등록되었습니다. 감사합니다!", 4200);
+          const grid = $("#reviewGrid");
+          if (grid && grid.scrollIntoView) grid.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          toast("등록을 확인하지 못했어요. 새로고침해 보시고, 계속 안 보이면 문자로 보내 주세요.", 5200);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
       }
     });
+
+    // 저장소 모드에서 문자로도 접수할 수 있는 보조 버튼
+    const alt = $("#btnReviewSmsAlt");
+    if (alt) {
+      alt.addEventListener("click", () => {
+        const data = collect();
+        if (data) sendReviewSms(data.name, data.area, data.stars, data.text);
+      });
+    }
   }
 
   /* ------------------------------------------------------ 모바일 메뉴 */
@@ -605,7 +765,9 @@
     renderWorks();
     wireFilters();
     wireLightbox();
+    applyReviewModeText();
     renderReviews();
+    loadCloudReviews();
     wireMenu();
     wireForm();
     wireShare();

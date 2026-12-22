@@ -601,6 +601,13 @@ input[type="date"] { appearance: none; }
 }
 
 .review-grid[hidden] { display: none; }
+.review-card.is-new { outline: 2px solid var(--sky); outline-offset: 2px; }
+.hp-field { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.review-alt { margin-top: 10px; text-align: center; }
+.review-alt .link-btn {
+  background: none; border: 0; padding: 2px 4px; cursor: pointer;
+  color: var(--sky); font: inherit; font-size: 13.5px; text-decoration: underline;
+}
 .review-empty {
   padding: 26px 18px; border: 1px dashed #c9d9e6; border-radius: var(--radius);
   background: #f8fbfe; color: var(--muted); text-align: center; font-size: 14.5px;
