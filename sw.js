@@ -1,5 +1,5 @@
 /* 경주 삼성 시스템에어컨 홈페이지 서비스워커 (홈 화면 추가·오프라인 대비) */
-const CACHE = "gj-aircon-v2";
+const CACHE = "gj-aircon-v3";
 const CORE = [
   "./",
   "./index.html",
