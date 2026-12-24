@@ -73,5 +73,5 @@ window.SITE_CONFIG = {
      구글 Apps Script 웹앱 주소(https://script.google.com/macros/s/.../exec)를
      넣으면 방문자가 후기를 누르는 즉시 후기란에 등록됩니다.
      비워 두면 지금처럼 대표 번호로 문자를 보내는 방식으로 동작합니다. */
-  reviewApiUrl: "https://script.google.com/macros/s/AKfycbw6cfWmsWRtVyNGuxpL0tXh0t4WOivKFIbgdaFzsQNBJZct5sqGoe6-31Huz_K9jg8r3A/exec"
+  reviewApiUrl: "https://script.google.com/macros/s/AKfycbzWPajZWSWmnkguPwh7mpte6_WgIvncTcIqF75c7v61zZGFXQ_e8-o4am8vqdgcNJsaHw/exec"
 };
